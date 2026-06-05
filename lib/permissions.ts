@@ -17,12 +17,8 @@ export type Permission =
 const rolePermissions: Record<UserRole, Permission[]> = {
   Admin: [
     'view_dashboard',
-    'view_all_appointments',
-    'create_appointment',
     'manage_users',
     'manage_departments',
-    'view_visit_history',
-    'view_reports',
     'view_audit_trail',
   ],
   Security: [

@@ -323,10 +323,6 @@ function VisitHistoryContent() {
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuLabel>Choose Format</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={downloadCsv} className="gap-2 cursor-pointer">
-                  <FileBarChart className="w-4 h-4 text-orange-500" />
-                  Download CSV
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={downloadExcel} className="gap-2 cursor-pointer">
                   <TableIcon className="w-4 h-4 text-green-600" />
                   Download Excel

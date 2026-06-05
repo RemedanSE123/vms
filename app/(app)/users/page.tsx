@@ -53,6 +53,8 @@ function UserManagementContent() {
   const [pwd, setPwd] = useState({ newPassword: '', confirm: '' });
   const [pwdError, setPwdError] = useState('');
   const [pwdSuccess, setPwdSuccess] = useState('');
+  const [statusConfirm, setStatusConfirm] = useState<{ u: User; next: 'Active' | 'Inactive' } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<User | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -240,27 +242,29 @@ function UserManagementContent() {
     }
   };
 
-  const setStatus = async (u: User, nextStatus: 'Active' | 'Inactive') => {
-    if (!user) return;
+  const confirmSetStatus = (u: User) => {
+    setStatusConfirm({ u, next: u.status === 'Active' ? 'Inactive' : 'Active' });
+  };
+
+  const applySetStatus = async () => {
+    if (!user || !statusConfirm) return;
     try {
       await fetch('/api/users', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: u.id,
-          status: nextStatus,
-        }),
+        body: JSON.stringify({ id: statusConfirm.u.id, status: statusConfirm.next }),
       });
+      setStatusConfirm(null);
       load();
     } catch (error) {
       console.error('Error updating status:', error);
     }
   };
 
-  const remove = async (id: string) => {
-    if (!user || !confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+  const remove = async () => {
+    if (!user || !deleteConfirm) return;
     try {
-      const res = await fetch(`/api/users?id=${encodeURIComponent(id)}`, {
+      const res = await fetch(`/api/users?id=${encodeURIComponent(deleteConfirm.id)}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
       });
@@ -269,6 +273,7 @@ function UserManagementContent() {
         alert(j.error || 'Failed to delete user');
         return;
       }
+      setDeleteConfirm(null);
       load();
     } catch (error) {
       console.error('Error deleting user:', error);
@@ -471,7 +476,7 @@ function UserManagementContent() {
                   </td>
                   <td className="p-4">
                     <button
-                      onClick={() => setStatus(u, u.status === 'Active' ? 'Inactive' : 'Active')}
+                      onClick={() => confirmSetStatus(u)}
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${u.status === 'Active'
                           ? 'bg-green-100 text-green-800 hover:bg-green-200'
                           : 'bg-red-100 text-red-800 hover:bg-red-200'
@@ -510,7 +515,7 @@ function UserManagementContent() {
                     <Button
                       size="sm"
                       variant="destructive"
-                      onClick={() => remove(u.id)}
+                      onClick={() => setDeleteConfirm(u)}
                       title="Delete User"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -796,6 +801,113 @@ function UserManagementContent() {
               </Button>
               <Button onClick={submitEdit} className="rounded-lg text-white" style={{ background: COLORS.gradient }}>
                 Save Changes
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Status Change Confirmation */}
+      {statusConfirm && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className={`px-6 py-5 ${statusConfirm.next === 'Active' ? 'bg-gradient-to-r from-green-500 to-emerald-600' : 'bg-gradient-to-r from-orange-500 to-red-500'}`}>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                  {statusConfirm.next === 'Active' ? (
+                    <CheckCircle className="w-5 h-5 text-white" />
+                  ) : (
+                    <Clock className="w-5 h-5 text-white" />
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-white font-bold text-lg">
+                    {statusConfirm.next === 'Active' ? 'Activate User' : 'Deactivate User'}
+                  </h3>
+                  <p className="text-white/80 text-sm">Confirm status change</p>
+                </div>
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm" style={{ background: COLORS.gradient }}>
+                  {statusConfirm.u.fullName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p className="font-semibold text-gray-900">{statusConfirm.u.fullName}</p>
+                  <p className="text-xs text-gray-500">{statusConfirm.u.email}</p>
+                </div>
+              </div>
+              <p className="text-gray-600 text-sm leading-relaxed">
+                {statusConfirm.next === 'Active'
+                  ? 'This will allow the user to access the system again. Are you sure?'
+                  : 'This will prevent the user from logging in. They will lose access immediately. Are you sure?'}
+              </p>
+            </div>
+            <div className="px-6 pb-6 flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setStatusConfirm(null)}
+                className="flex-1 rounded-xl"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={applySetStatus}
+                className={`flex-1 rounded-xl text-white border-0 ${statusConfirm.next === 'Active' ? 'bg-green-500 hover:bg-green-600' : 'bg-orange-500 hover:bg-orange-600'}`}
+              >
+                {statusConfirm.next === 'Active' ? 'Activate' : 'Deactivate'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation */}
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="bg-gradient-to-r from-red-500 to-rose-600 px-6 py-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                  <Trash2 className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-white font-bold text-lg">Delete User</h3>
+                  <p className="text-white/80 text-sm">This action cannot be undone</p>
+                </div>
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm" style={{ background: COLORS.gradient }}>
+                  {deleteConfirm.fullName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p className="font-semibold text-gray-900">{deleteConfirm.fullName}</p>
+                  <p className="text-xs text-gray-500">{deleteConfirm.email}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2 p-3 bg-red-50 rounded-xl border border-red-100">
+                <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
+                <p className="text-red-700 text-sm leading-relaxed">
+                  Permanently deletes this user and all associated data. This cannot be reversed.
+                </p>
+              </div>
+            </div>
+            <div className="px-6 pb-6 flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setDeleteConfirm(null)}
+                className="flex-1 rounded-xl"
+              >
+                Keep User
+              </Button>
+              <Button
+                onClick={remove}
+                className="flex-1 rounded-xl bg-red-600 hover:bg-red-700 text-white border-0"
+              >
+                Delete Permanently
               </Button>
             </div>
           </div>

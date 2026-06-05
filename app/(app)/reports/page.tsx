@@ -112,7 +112,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 function ReportsContent() {
   const [analytics, setAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedPeriod, setSelectedPeriod] = useState<'week' | 'month' | 'year'>('month');
+  const [selectedPeriod, setSelectedPeriod] = useState<'week' | 'month'>('month');
   const [hoveredMetric, setHoveredMetric] = useState<string | null>(null);
 
   const fetchAnalytics = async () => {
@@ -269,16 +269,16 @@ function ReportsContent() {
 
           <div className="flex items-center gap-3">
             <div className="flex gap-2 bg-white/10 rounded-xl p-1">
-              {['week', 'month', 'year'].map((period) => (
+              {(['week', 'month'] as const).map((period) => (
                 <button
                   key={period}
-                  onClick={() => setSelectedPeriod(period as any)}
+                  onClick={() => setSelectedPeriod(period)}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${selectedPeriod === period
                       ? 'bg-white text-[#013c4c] shadow-lg'
                       : 'text-white/80 hover:text-white hover:bg-white/10'
                     }`}
                 >
-                  {period === 'week' ? 'This Week' : period === 'month' ? 'This Month' : 'This Year'}
+                  {period === 'week' ? 'This Week' : 'This Month'}
                 </button>
               ))}
             </div>
@@ -291,10 +291,6 @@ function ReportsContent() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl shadow-2xl border-gray-100">
-                <DropdownMenuItem onClick={exportCsv} className="gap-3 cursor-pointer py-3 rounded-xl hover:bg-orange-50">
-                  <FileBarChart className="w-4 h-4 text-orange-500" />
-                  <span>CSV Format</span>
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={exportExcel} className="gap-3 cursor-pointer py-3 rounded-xl hover:bg-green-50">
                   <TableIcon className="w-4 h-4 text-green-500" />
                   <span>Excel Format</span>

@@ -23,7 +23,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Trash2,
   Edit,
   Eye,
   CheckCircle,
@@ -147,15 +146,6 @@ function AppointmentsContent() {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status }),
-    });
-    if (res.ok) await refetch();
-  };
-
-  const removeAppointment = async (id: string) => {
-    if (!user) return;
-    const res = await fetch(`/api/appointments?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
     });
     if (res.ok) await refetch();
   };
@@ -420,7 +410,18 @@ function AppointmentsContent() {
                         <LocationBadge location={apt.location} />
                       </td>
                       <td className="p-4">
-                        <StatusBadge status={apt.status} />
+                        <div className="flex flex-col gap-2">
+                          <StatusBadge status={apt.status} />
+                          {!viewer && apt.status !== 'Cancelled' && apt.status !== 'CheckedOut' && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setShowDeleteConfirm(apt.id); }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white shadow-sm hover:shadow-md transition-all duration-150 w-fit"
+                            >
+                              <X className="w-3 h-3" />
+                              Cancel
+                            </button>
+                          )}
+                        </div>
                       </td>
                       {!viewer && (
                         <td className="p-4 text-right" onClick={(e) => e.stopPropagation()}>
@@ -432,24 +433,6 @@ function AppointmentsContent() {
                             >
                               <Edit className="w-4 h-4" />
                             </button>
-                            {apt.status !== 'Cancelled' && apt.status !== 'CheckedOut' && (
-                              <button
-                                onClick={() => updateStatus(apt.id, 'Cancelled')}
-                                className="p-2 text-gray-400 hover:text-orange-500 transition-colors rounded-lg hover:bg-orange-500/10"
-                                title="Cancel Appointment"
-                              >
-                                <X className="w-4 h-4" />
-                              </button>
-                            )}
-                            {can('view_all_appointments') && apt.status !== 'CheckedIn' && (
-                              <button
-                                onClick={() => setShowDeleteConfirm(apt.id)}
-                                className="p-2 text-gray-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-500/10"
-                                title="Delete Appointment"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
                           </div>
                         </td>
                       )}
@@ -651,30 +634,41 @@ function AppointmentsContent() {
         )}
       </div>
 
-      {/* Delete Confirmation Modal */}
+      {/* Cancel Appointment Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in-up">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-red-600" />
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                  <X className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-white font-bold text-lg">Cancel Appointment</h3>
+                  <p className="text-white/80 text-sm">Confirm cancellation</p>
+                </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900">Delete Appointment</h3>
             </div>
-            <p className="text-gray-600 mb-6">Are you sure you want to delete this appointment? This action cannot be undone.</p>
-            <div className="flex gap-3 justify-end">
-              <Button variant="outline" onClick={() => setShowDeleteConfirm(null)} className="rounded-lg">
-                Cancel
+            <div className="p-6">
+              <div className="flex items-start gap-3 p-3 bg-amber-50 rounded-xl border border-amber-100">
+                <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                <p className="text-amber-800 text-sm leading-relaxed">
+                  This appointment will be marked as <strong>Cancelled</strong>. The visitor will no longer be able to check in.
+                </p>
+              </div>
+            </div>
+            <div className="px-6 pb-6 flex gap-3">
+              <Button variant="outline" onClick={() => setShowDeleteConfirm(null)} className="flex-1 rounded-xl">
+                Keep It
               </Button>
               <Button
-                variant="destructive"
                 onClick={async () => {
-                  await removeAppointment(showDeleteConfirm);
+                  await updateStatus(showDeleteConfirm, 'Cancelled');
                   setShowDeleteConfirm(null);
                 }}
-                className="rounded-lg bg-red-600 hover:bg-red-700"
+                className="flex-1 rounded-xl bg-orange-500 hover:bg-orange-600 text-white border-0"
               >
-                Delete Permanently
+                Yes, Cancel
               </Button>
             </div>
           </div>

@@ -268,9 +268,9 @@ function AuditTrailContent() {
               value={entityType}
               onChange={(e) => setEntityType(e.target.value)}
             >
-              {entityTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t === 'All' ? (t('auditTrail.allEntities') || 'All Entities') : t}
+              {entityTypes.map((et) => (
+                <option key={et} value={et}>
+                  {et === 'All' ? (t('auditTrail.allEntities') || 'All Entities') : et}
                 </option>
               ))}
             </select>
